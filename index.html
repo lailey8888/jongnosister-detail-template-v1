@@ -342,7 +342,9 @@ async function makeCanvas(){
  c.querySelectorAll('.cols .it').forEach(function(it){if(!it.querySelector('.img'))it.style.visibility='hidden'});
  var w=document.createElement('div');w.style.cssText='position:fixed;left:-10000px;top:0;width:860px';w.appendChild(c);document.body.appendChild(w);
  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-  return await html2canvas(c,{scale:1,backgroundColor:'#ffffff',width:860,windowWidth:860,useCORS:true,logging:false})}
+    var cuts=Array.prototype.map.call(c.children,function(k){return k.offsetTop}).filter(function(y){return y>0});
+  var cv=await html2canvas(c,{scale:1,backgroundColor:'#ffffff',width:860,windowWidth:860,useCORS:true,logging:false});
+  cv.cuts=cuts;return cv}
  finally{w.remove()}
 }
 function blob(cv,type,q){return new Promise(function(r){cv.toBlob(r,type,q)})}
@@ -369,8 +371,10 @@ $('#bPng').onclick=async function(){
 $('#bZip').onclick=async function(){
  busy(true);msg('조각 이미지를 만드는 중이에요…');
  try{var cv=await makeCanvas(),H=1600,z=new JSZip(),n=0;
-  for(var y=0;y<cv.height;y+=H){var hh=Math.min(H,cv.height-y),p=document.createElement('canvas');p.width=860;p.height=hh;
-   p.getContext('2d').drawImage(cv,0,y,860,hh,0,0,860,hh);
+    var bounds=cv.cuts.concat([cv.height]),starts=[0],last=0,st=0;
+  bounds.forEach(function(bd){if(bd-st>H&&last>st){starts.push(last);st=last}last=bd});
+  starts.push(cv.height);
+  for(var q=0;q<starts.length-1;q++){var y=starts[q],hh=starts[q+1]-y;if(hh<=0)continue;var p=document.createElement('canvas');p.width=860;p.height=hh;
    z.file('detail-'+String(++n).padStart(2,'0')+'.jpg',await blob(p,'image/jpeg',.92))}
   var zb=await z.generateAsync({type:'blob'});
   if(await save('detail-slices.zip',zb))msg('저장 완료 · '+n+'장 (순서대로 업로드하세요)')}
