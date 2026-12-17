@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>주얼리 상세페이지 자동 템플릿</title>
+<meta name="claude:search" content="주얼리(반지) 상품 상세페이지를 사진만 올리면 자동으로 배치해 주는 웹 도구입니다. 사진을 한 번에 올리고 상품정보를 입력하면 860px 폭의 긴 이미지(PNG)나 조각 이미지(ZIP)로 저장할 수 있습니다. 스마트스토어 상세페이지 템플릿, 쇼핑몰 상세 이미지 메이커라고도 부릅니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@300;400;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1f1d1a;--mute:#6f6a62;--line:#e4e0d8;--bg:#f4f2ee;--card:#fff;--pri:#2b2824;--acc:#a08a62}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Noto Sans KR',system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:420px minmax(0,1fr);min-height:100vh}
+@media(max-width:980px){.app{grid-template-columns:1fr}}
+.panel{background:var(--card);border-right:1px solid var(--line);height:100vh;overflow:auto;position:sticky;top:0}
+@media(max-width:980px){.panel{height:auto;position:static;border-right:0}}
+.top{position:sticky;top:0;z-index:5;background:var(--card);padding:16px 20px;border-bottom:1px solid var(--line)}
+.top h1{font-size:16px;margin:0 0 2px}.top p{margin:0 0 10px;color:var(--mute);font-size:12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 12px;border-radius:8px;cursor:pointer}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+button:disabled{opacity:.5;cursor:wait}
+#msg{font-size:12px;color:var(--mute);margin-top:8px;min-height:18px}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:14px 20px;font-weight:700;display:flex;gap:10px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;display:grid;place-items:center}
+.body{padding:0 20px 18px;display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+input[type=text],textarea,select,input[type=number]{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;background:#fff}
+textarea{min-height:64px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drop{border:2px dashed #c9c2b4;border-radius:12px;padding:22px 14px;text-align:center;background:#faf8f4;cursor:pointer}
+.drop.on{border-color:var(--acc);background:#f3ede2}
+.drop b{display:block;font-size:15px}.drop span{color:var(--mute);font-size:12px}
+.guide{background:#faf8f4;border-radius:10px;padding:10px 12px;font-size:12px;color:var(--mute)}
+.guide b{color:var(--ink)}
+.slot{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px}
+.slot .th{width:46px;height:58px;border-radius:6px;background:#eee center/cover no-repeat;flex:none}
+.slot .nm{flex:1;min-width:0;font-size:12px}.slot .nm b{display:block;font-size:13px}
+.slot small{color:var(--mute)}
+.mini{padding:4px 8px;font-size:12px}
+.gl{display:grid;gap:8px}
+.gi{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;grid-template-columns:46px 1fr;gap:8px}
+.gi .th{width:46px;height:58px;border-radius:6px;background:#eee center/cover}
+.gi .ctl{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.stage{padding:24px;overflow:auto}
+.zoomer{transform-origin:top left;width:860px;margin:0 auto;box-shadow:0 6px 30px rgba(0,0,0,.12)}
+.hint{margin:0 0 14px;color:var(--mute);font-size:12px;text-align:center}
+</style>
+
+<div class="app">
+<aside class="panel">
+  <div class="top">
+    <h1>상세페이지 자동 템플릿</h1>
+    <p>사진을 올리고 글만 채우면, 오른쪽 미리보기가 그대로 이미지로 저장돼요.</p>
+    <div class="btns">
+      <button class="pri" id="bPng">긴 이미지 저장 (PNG)</button>
+      <button id="bZip">조각 이미지 저장 (ZIP)</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+  <details open><summary><i>1</i>사진 한 번에 올리기</summary><div class="body">
+    <div class="drop" id="drop"><b>사진을 여기에 끌어다 놓거나 눌러서 선택</b><span>파일명 순서대로 자동 배치: 1번 대표컷 → 2번 제품컷 → 나머지 착용컷</span></div>
+    <input type="file" id="bulk" accept="image/*" multiple hidden>
+    <div class="guide"><b>촬영 사이즈 가이드</b><br>
+      착용컷·대표컷: <b>세로 4:5</b> (권장 2400×3000px)<br>
+      제품 단독컷: <b>정사각 1:1</b>, 흰 배경 (2400×2400px)<br>
+      디테일·패키지: <b>가로 4:3</b> (2400×1800px)<br>
+      피사체는 가운데 70% 안에 두면 잘려도 안전해요. JPG, 장당 5MB 이하.</div>
+  </div></details>
+
+  <details><summary><i>2</i>브랜드 설정</summary><div class="body">
+    <div class="row"><label>브랜드명<input type="text" data-k="brand.name"></label><label>보조 문구<input type="text" data-k="brand.tag"></label></div>
+    <div class="row"><label>포인트 컬러<input type="color" data-k="brand.accent" style="width:100%;height:38px;border:1px solid var(--line);border-radius:8px"></label>
+    <label>글꼴<select data-k="brand.font"><option value="serif">명조 (고급스러운)</option><option value="sans">고딕 (깔끔한)</option></select></label></div>
+    <div class="slot"><div class="th" id="th-logo"></div><div class="nm"><b>로고 이미지 (선택)</b><small>없으면 브랜드명 글자로 표시</small></div><button class="mini" data-up="logo">올리기</button></div>
+  </div></details>
+
+  <details><summary><i>3</i>상품 소개 글</summary><div class="body">
+    <label>상품명<input type="text" data-k="prod.title"></label>
+    <label>한 줄 소개<input type="text" data-k="prod.sub"></label>
+    <label>대표컷 위 문구 (선택)<input type="text" data-k="prod.heroText"></label>
+    <label>스토리 제목<input type="text" data-k="prod.head"></label>
+    <label>스토리 본문<textarea data-k="prod.body"></textarea></label>
+  </div></details>
+
+  <details><summary><i>4</i>사진 개별 수정</summary><div class="body">
+    <div id="slots" class="gl"></div>
+    <b style="font-size:13px">착용컷 (위에서부터 순서대로)</b>
+    <div id="gallery" class="gl"></div>
+    <button id="addG">착용컷 추가</button>
+  </div></details>
+
+  <details><summary><i>5</i>상품정보 · 사이즈표</summary><div class="body">
+    <label>소재<input type="text" data-k="info.material"></label>
+    <div class="row"><label>중량<input type="text" data-k="info.weight"></label><label>컬러<input type="text" data-k="info.color"></label></div>
+    <label>사이즈<input type="text" data-k="info.size"></label>
+    <label>참고 문구<textarea data-k="info.note"></textarea></label>
+    <div class="row"><label>사이즈표 시작 호수<input type="number" data-k="size.from"></label><label>끝 호수<input type="number" data-k="size.to"></label></div>
+    <label>1호 내경(mm)<input type="number" step="0.1" data-k="size.base"></label>
+    <label>직접 입력 (선택, 한 줄에 "호수,내경,둘레")<textarea data-k="size.manual" placeholder="예) 10,16.0,50.3"></textarea></label>
+    <div class="guide">기본 계산값(일본 JIS 방식: 1호 13.0mm, 1호마다 +0.33mm)은 <b>참고용</b>입니다. 판매 전에 사용하시는 KS 규격 호수표로 꼭 확인·수정하세요.</div>
+  </div></details>
+
+  <details><summary><i>6</i>배송·교환·AS 안내 (한 번만 입력)</summary><div class="body">
+    <div class="guide">여기 내용은 이 브라우저에 저장돼서 다음 상품에도 그대로 쓰여요.</div>
+    <label>패키지 제목<input type="text" data-k="pack.title"></label>
+    <label>패키지 설명<textarea data-k="pack.text"></textarea></label>
+    <label>배송 안내<textarea data-k="notice.ship"></textarea></label>
+    <label>교환·반품 안내<textarea data-k="notice.exchange"></textarea></label>
+    <label>AS 안내<textarea data-k="notice.as"></textarea></label>
+    <label>주의사항<textarea data-k="notice.caution"></textarea></label>
+    <div class="row"><label>고객센터 번호<input type="text" data-k="notice.phone"></label><label>운영시간<input type="text" data-k="notice.hours"></label></div>
+  </div></details>
+</aside>
+
+<main class="stage">
+  <p class="hint">미리보기 (실제 저장 폭 860px) · 회색 칸은 사진이 비어 있는 자리이며 저장할 때는 빠집니다 · 문구는 예시입니다</p>
+  <div class="zoomer" id="zoomer"><div id="sheet"></div></div>
+</main>
+</div>
+<input type="file" id="one" accept="image/*" hidden>
+
+<style>
+#sheet{width:860px;background:#fff;color:#222;font-family:'Noto Serif KR',serif;--a:#a08a62}
+#sheet.sans{font-family:'Noto Sans KR',sans-serif}
+#sheet *{box-sizing:border-box}
+#sheet .hd{padding:34px 0 26px;text-align:center;border-bottom:1px solid #eee}
+#sheet .hd .lg{font-size:38px;letter-spacing:.35em;padding-left:.35em;font-weight:400}
+#sheet .hd .tg{font-size:12px;letter-spacing:.4em;color:var(--a);margin-top:4px}
+#sheet .hd img{height:54px;display:block;margin:0 auto}
+#sheet .ph{background:#e9e6e0;color:#9a948a;display:grid;place-items:center;font:13px 'Noto Sans KR',sans-serif}
+#sheet .img{background-size:cover;background-repeat:no-repeat;position:relative}
+#sheet .r45{aspect-ratio:4/5;width:860px}
+#sheet .cap{position:absolute;left:34px;bottom:34px;right:34px;color:#fff;font-size:26px;line-height:1.35;text-shadow:0 1px 10px rgba(0,0,0,.45);font-weight:600}
+#sheet .cap.c{text-align:center;left:0;right:0}
+#sheet .intro{padding:90px 60px 80px;text-align:center}
+#sheet .pbox{width:540px;aspect-ratio:1;margin:0 auto 54px;background-color:#f6f4f0}
+#sheet .sm{font-size:12px;letter-spacing:.4em;color:var(--a);margin-bottom:16px}
+#sheet h2{font-size:38px;font-weight:400;margin:0 0 18px;line-height:1.3}
+#sheet .sub{font-size:20px;color:#555;line-height:1.7;font-weight:300}
+#sheet .story{padding:80px 70px;text-align:center}
+#sheet .story h3{font-size:28px;font-weight:400;margin:0 0 22px;line-height:1.4}
+#sheet .story p{font-size:17px;line-height:2;color:#555;margin:0;font-weight:300}
+#sheet .dt{aspect-ratio:4/3;width:860px}
+#sheet .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:70px 60px}
+#sheet .cols .it{text-align:center;font-size:15px}
+#sheet .cols .sq{aspect-ratio:1;margin-bottom:12px;background-color:#f6f4f0}
+#sheet .pi{padding:70px 70px 40px}
+#sheet .pi h4{font-size:26px;font-weight:400;margin:0 0 6px}
+#sheet .pi .ln{height:2px;background:#222;margin:0 0 6px;width:100%}
+#sheet .pi dl{margin:0;display:grid;grid-template-columns:150px 1fr;font-family:'Noto Sans KR',sans-serif}
+#sheet .pi dt,#sheet .pi dd{margin:0;padding:15px 4px;border-bottom:1px solid #e8e5df;font-size:16px}
+#sheet .pi dt{font-weight:700}
+#sheet .pi .nt{font:13px/1.7 'Noto Sans KR',sans-serif;color:#888;margin-top:16px;white-space:pre-line}
+#sheet .szh{background:#111;color:#fff;text-align:center;padding:30px 0;font-size:30px;margin:40px 0 0;letter-spacing:.05em}
+#sheet .szt{padding:34px 50px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;font-family:'Noto Sans KR',sans-serif}
+#sheet table{border-collapse:collapse;width:100%;font-size:14px;text-align:center}
+#sheet th{background:#111;color:#fff;font-weight:500;padding:8px 2px;font-size:12px}
+#sheet td{padding:8px 2px;border-bottom:1px solid #eee}
+#sheet .szn{padding:6px 50px 60px;font:12px 'Noto Sans KR',sans-serif;color:#999;text-align:right}
+#sheet .pk{padding:30px 50px 70px}
+#sheet .pk .t{font-size:15px;letter-spacing:.2em;margin-bottom:16px}
+#sheet .pk .im{aspect-ratio:4/3}
+#sheet .pk p{margin:16px 0 0;font:15px/1.8 'Noto Sans KR',sans-serif;color:#555;white-space:pre-line}
+#sheet .nc{padding:60px 50px 20px;font-family:'Noto Sans KR',sans-serif}
+#sheet .nc .row2{display:grid;grid-template-columns:150px 1fr;border-top:1px solid #ddd}
+#sheet .nc .row2:last-child{border-bottom:1px solid #ddd}
+#sheet .nc .k{background:#f6f4f0;padding:20px;font-weight:700;font-size:15px}
+#sheet .nc .v{padding:20px;font-size:14px;line-height:1.85;color:#444;white-space:pre-line}
+#sheet .cs{margin:30px 50px 0;background:#1d1b19;color:#fff;padding:34px 40px;display:flex;justify-content:space-between;align-items:center;font-family:'Noto Sans KR',sans-serif}
+#sheet .cs small{display:block;color:#bbb;font-size:13px;margin-bottom:6px}
+#sheet .cs b{font-size:38px;letter-spacing:.02em}
+#sheet .cs .hr{font-size:13px;color:#ccc;text-align:right;line-height:1.7;max-width:300px}
+#sheet .ft{padding:70px 0 80px;text-align:center;color:#aaa;font-size:12px;letter-spacing:.3em}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+var S={
+ brand:{name:'SEMI',tag:'JEWELRY',accent:'#a08a62',font:'serif'},
+ prod:{title:'상품명을 입력하세요',sub:'한 줄 소개 문구가 들어가는 자리입니다.\n손끝에서 은은하게 빛나는 데일리 반지',heroText:'',head:'매일 곁에 두고 싶은 반지',body:'스토리 본문이 들어가는 자리입니다.\n제품의 디자인 포인트와 착용감을 두세 문장으로 적어 주세요.'},
+ info:{material:'14K 옐로우골드',weight:'약 1.5g (호수에 따라 차이)',color:'Yellow Gold',size:'6~20호 (1호 단위)',note:'※ 모니터 환경에 따라 색상이 다르게 보일 수 있습니다.\n※ 수제 제작으로 미세한 차이가 있을 수 있습니다.'},
+ size:{from:5,to:25,base:13,manual:''},
+ pack:{title:'PACKAGE',text:'정성스러운 전용 패키지에 담아 보내드립니다.\n선물용 쇼핑백은 별도 요청 시 제공됩니다.'},
+ notice:{
+  ship:'· 결제 완료 후 영업일 기준 2~3일 내 출고됩니다.\n· 주문 제작 상품은 7~10일 소요될 수 있습니다.\n· 배송비 [금액] / [금액] 이상 구매 시 무료배송',
+  exchange:'· 상품 수령 후 7일 이내 교환·반품 가능합니다.\n· 착용 흔적, 각인, 사이즈 변경 제작 상품은 불가합니다.\n· 단순 변심의 경우 왕복 배송비는 고객 부담입니다.',
+  as:'· 구매 후 [기간] 이내 무상 AS를 제공합니다.\n· 변형·파손 등 사용자 부주의는 유상 수리됩니다.',
+  caution:'· 땀, 화장품, 향수, 세제와의 접촉을 피해 주세요.\n· 착용 후 부드러운 천으로 닦아 보관해 주세요.',
+  phone:'1544-0000',hours:'평일 10:00-17:00\n점심 12:00-13:00 / 주말·공휴일 휴무'}
+};
+var IM={logo:null,hero:null,heroPos:'center',product:null,detail:null,pack:null,colors:[null,null,null],gallery:[]};
+var COLN=['옐로우골드','로즈골드','화이트골드'];
+S.colorNames=COLN.slice();
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var nl=function(s){return esc(s).replace(/\n/g,'<br>')};
+var h=self.claude&&self.claude.hot;
+
+// 저장된 고정 정보(브랜드·안내) 불러오기
+try{var sv=JSON.parse(localStorage.getItem('detailTpl.fixed')||'null');if(sv){['brand','notice','pack'].forEach(function(k){if(sv[k])Object.assign(S[k],sv[k])})}}catch(e){}
+function saveFixed(){try{localStorage.setItem('detailTpl.fixed',JSON.stringify({brand:S.brand,notice:S.notice,pack:S.pack}))}catch(e){}}
+
+function get(p){return p.split('.').reduce(function(o,k){return o[k]},S)}
+function set(p,v){var a=p.split('.'),l=a.pop();a.reduce(function(o,k){return o[k]},S)[l]=v}
+
+function sizeRows(){
+ var m=S.size.manual.trim(),rows=[];
+ if(m){m.split('\n').forEach(function(l){var c=l.split(',').map(function(x){return x.trim()});if(c[0])rows.push(c)});return rows}
+ var base=+S.size.base||13,f=+S.size.from||5,t=+S.size.to||25;
+ for(var n=f;n<=t&&n<=40;n++){var d=base+(n-1)/3;rows.push([n,d.toFixed(1),(d*Math.PI).toFixed(1)])}
+ return rows;
+}
+function imgDiv(url,cls,pos,extra,inner){
+ if(!url)return '<div class="ph '+cls+'">'+(extra||'사진 올려주세요')+'</div>';
+ return '<div class="img '+cls+'" style="background-image:url(\''+url+'\');background-position:'+(pos||'center')+'">'+(inner||'')+'</div>';
+}
+function render(){
+ var sh=$('#sheet');sh.className=S.brand.font==='sans'?'sans':'';sh.style.setProperty('--a',S.brand.accent);
+ var b=S.brand,p=S.prod,i=S.info,n=S.notice,o='';
+ o+='<div class="hd">'+(IM.logo?'<img src="'+IM.logo+'" alt="">':'<div class="lg">'+esc(b.name)+'</div>')+(b.tag?'<div class="tg">'+esc(b.tag)+'</div>':'')+'</div>';
+ // 대표컷
+ o+='<section data-need="1">'+imgDiv(IM.hero,'r45',IM.heroPos,'대표컷 (4:5)',p.heroText?'<div class="cap c" style="bottom:50px">'+nl(p.heroText)+'</div>':'')+'</section>';
+ // 제품 소개
+ o+='<section class="intro"><div class="sm">'+esc(b.name)+'</div>'+
+  '<div data-need="1">'+imgDiv(IM.product,'pbox',null,'제품 단독컷 (1:1)')+'</div>'+
+  '<h2>'+nl(p.title)+'</h2><div class="sub">'+nl(p.sub)+'</div></section>';
+ // 착용컷
+ IM.gallery.forEach(function(g){o+='<section data-need="1">'+imgDiv(g.url,'r45',g.pos,'착용컷 (4:5)',g.cap?'<div class="cap">'+nl(g.cap)+'</div>':'')+'</section>'});
+ if(!IM.gallery.length)o+='<section data-need="1">'+imgDiv(null,'r45',null,'착용컷 (4:5)')+'</section>';
+ // 스토리
+ o+='<section data-need="1">'+imgDiv(IM.detail,'dt',null,'디테일컷 (4:3)')+'</section>';
+ if(p.head||p.body)o+='<section class="story">'+(p.head?'<h3>'+nl(p.head)+'</h3>':'')+(p.body?'<p>'+nl(p.body)+'</p>':'')+'</section>';
+ // 컬러
+ var any=IM.colors.some(Boolean);
+ o+='<section data-need="1" class="cols">'+[0,1,2].map(function(k){return '<div class="it">'+imgDiv(IM.colors[k],'sq',null,'컬러컷 (1:1)')+esc(S.colorNames[k]||'')+'</div>'}).join('')+'</section>';
+ // 정보
+ o+='<section class="pi"><h4>Product Information</h4><div class="ln"></div><dl>'+
+  [['Material',i.material],['Weight',i.weight],['Color',i.color],['Size',i.size]].filter(function(r){return r[1]}).map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>'}).join('')+'</dl>'+(i.note?'<div class="nt">'+esc(i.note)+'</div>':'')+'</section>';
+ // 사이즈표
+ var rows=sizeRows(),per=Math.ceil(rows.length/3)||1,tb='';
+ for(var c=0;c<3;c++){var ch=rows.slice(c*per,(c+1)*per);if(!ch.length)continue;
+  tb+='<table><tr><th>호수</th><th>내경(mm)</th><th>둘레(mm)</th></tr>'+ch.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1]||'')+'</td><td>'+esc(r[2]||'')+'</td></tr>'}).join('')+'</table>'}
+ o+='<div class="szh">반지 사이즈 안내</div><div class="szt">'+tb+'</div><div class="szn">※ 측정 방법에 따라 1~2mm 오차가 있을 수 있습니다.</div>';
+ // 패키지
+ o+='<section class="pk"><div class="t">'+esc(S.pack.title)+'</div><div data-need="1">'+imgDiv(IM.pack,'im',null,'패키지컷 (4:3)')+'</div>'+(S.pack.text?'<p>'+esc(S.pack.text)+'</p>':'')+'</section>';
+ // 안내
+ o+='<section class="nc">'+[['배송 안내',n.ship],['교환·반품',n.exchange],['AS 안내',n.as],['주의사항',n.caution]].filter(function(r){return r[1]}).map(function(r){return '<div class="row2"><div class="k">'+r[0]+'</div><div class="v">'+esc(r[1])+'</div></div>'}).join('')+'</section>';
+ if(n.phone)o+='<div class="cs"><div><small>고객센터</small><b>'+esc(n.phone)+'</b></div><div class="hr">'+nl(n.hours)+'</div></div>';
+ o+='<div class="ft">'+esc(b.name)+' '+esc(b.tag)+'</div>';
+ sh.innerHTML=o;
+}
+
+// 에디터 연결
+function syncInputs(){document.querySelectorAll('[data-k]').forEach(function(e){var v=get(e.dataset.k);if(e.value!==String(v))e.value=v})}
+function snap(){if(h&&h.snapshot){try{h.snapshot(function(){return {S:S}})}catch(e){}}}
+document.addEventListener('input',function(e){
+ var t=e.target;if(!t.dataset||!t.dataset.k)return;
+ var v=t.type==='number'?(t.value===''?'':+t.value):t.value;set(t.dataset.k,v);
+ if(/^(brand|notice|pack)\./.test(t.dataset.k))saveFixed();
+ render();snap();
+});
+
+// 사진
+var urls=[];
+function url(f){var u=URL.createObjectURL(f);urls.push(u);return u}
+function bulk(files){
+ var fs=Array.prototype.slice.call(files).filter(function(f){return /^image\//.test(f.type)}).sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true})});
+ if(!fs.length)return;
+ IM.hero=url(fs[0]);
+ if(fs[1])IM.product=url(fs[1]);
+ IM.gallery=fs.slice(2).map(function(f){return {url:url(f),cap:'',pos:'center'}});
+ buildSlots();render();msg(fs.length+'장 배치 완료 · 순서나 문구는 "4. 사진 개별 수정"에서 바꿀 수 있어요.');
+}
+var drop=$('#drop'),bk=$('#bulk');
+drop.onclick=function(){bk.click()};
+bk.onchange=function(){bulk(bk.files);bk.value=''};
+['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('on')})});
+['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('on')})});
+drop.addEventListener('drop',function(e){bulk(e.dataTransfer.files)});
+
+var one=$('#one'),target=null;
+function pick(t){target=t;one.click()}
+one.onchange=function(){
+ var f=one.files[0];one.value='';if(!f||!target)return;var u=url(f),t=target;
+ if(t==='logo'){IM.logo=u;$('#th-logo').style.backgroundImage='url('+u+')'}
+ else if(t==='hero')IM.hero=u;else if(t==='product')IM.product=u;else if(t==='detail')IM.detail=u;else if(t==='pack')IM.pack=u;
+ else if(t.indexOf('col')===0)IM.colors[+t.slice(3)]=u;
+ else if(t.indexOf('g')===0)IM.gallery[+t.slice(1)].url=u;
+ else if(t==='gnew')IM.gallery.push({url:u,cap:'',pos:'center'});
+ buildSlots();render();
+};
+document.addEventListener('click',function(e){var b=e.target.closest('[data-up]');if(b)pick(b.dataset.up)});
+$('#addG').onclick=function(){pick('gnew')};
+
+var POS=[['center top','위쪽 기준'],['center','가운데'],['center bottom','아래쪽 기준']];
+function buildSlots(){
+ var sl=[['hero','대표컷','4:5'],['product','제품 단독컷','1:1 · 흰 배경'],['detail','디테일컷','4:3'],['col0','컬러 ①','1:1'],['col1','컬러 ②','1:1'],['col2','컬러 ③','1:1'],['pack','패키지컷','4:3']];
+ var g=function(k){return k.indexOf('col')===0?IM.colors[+k.slice(3)]:IM[k]};
+ $('#slots').innerHTML=sl.map(function(s){var u=g(s[0]);
+  var extra=s[0].indexOf('col')===0?'<input type="text" data-cn="'+s[0].slice(3)+'" value="'+esc(S.colorNames[+s[0].slice(3)]||'')+'" placeholder="컬러 이름" style="margin-top:4px;padding:4px 8px">':'';
+  var ex2=s[0]==='hero'?'<select data-hp style="margin-top:4px;padding:4px 8px">'+POS.map(function(q){return '<option value="'+q[0]+'"'+(IM.heroPos===q[0]?' selected':'')+'>'+q[1]+'</option>'}).join('')+'</select>':'';
+  return '<div class="slot"><div class="th" style="'+(u?'background-image:url('+u+')':'')+'"></div><div class="nm"><b>'+s[1]+'</b><small>'+s[2]+'</small>'+extra+ex2+'</div><button class="mini" data-up="'+s[0]+'">'+(u?'바꾸기':'올리기')+'</button></div>'}).join('');
+ $('#gallery').innerHTML=IM.gallery.map(function(x,i){
+  return '<div class="gi"><div class="th" style="background-image:url('+x.url+')"></div><div><input type="text" data-gc="'+i+'" value="'+esc(x.cap)+'" placeholder="사진 위 문구 (선택)" style="padding:6px 8px">'+
+  '<div class="ctl"><select data-gp="'+i+'" style="width:auto;padding:4px 6px">'+POS.map(function(q){return '<option value="'+q[0]+'"'+(x.pos===q[0]?' selected':'')+'>'+q[1]+'</option>'}).join('')+'</select>'+
+  '<button class="mini" data-gm="'+i+'" data-d="-1">↑</button><button class="mini" data-gm="'+i+'" data-d="1">↓</button><button class="mini" data-up="g'+i+'">교체</button><button class="mini" data-gx="'+i+'">삭제</button></div></div></div>'}).join('')||'<small style="color:var(--mute)">위에서 사진을 올리면 여기에 나타납니다.</small>';
+}
+document.addEventListener('input',function(e){var t=e.target;
+ if(t.dataset.cn!=null){S.colorNames[+t.dataset.cn]=t.value;render();snap()}
+ if(t.dataset.gc!=null){IM.gallery[+t.dataset.gc].cap=t.value;render()}
+});
+document.addEventListener('change',function(e){var t=e.target;
+ if(t.dataset.gp!=null){IM.gallery[+t.dataset.gp].pos=t.value;render()}
+ if(t.dataset.hp!=null){IM.heroPos=t.value;render()}
+});
+document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+ if(t.dataset.gx!=null){IM.gallery.splice(+t.dataset.gx,1);buildSlots();render()}
+ if(t.dataset.gm!=null){var i=+t.dataset.gm,j=i+ +t.dataset.d;if(j>=0&&j<IM.gallery.length){var a=IM.gallery;var x=a[i];a[i]=a[j];a[j]=x;buildSlots();render()}}
+});
+
+// 미리보기 크기 맞춤
+function fit(){var st=$('.stage'),w=st.clientWidth-48,z=Math.min(1,w/860);$('#zoomer').style.zoom=z}
+addEventListener('resize',fit);
+
+// 저장
+function msg(t){$('#msg').textContent=t}
+async function makeCanvas(){
+ var c=$('#sheet').cloneNode(true);
+ c.querySelectorAll('.ph').forEach(function(e){e.remove()});
+ c.querySelectorAll('[data-need]').forEach(function(s){if(!s.querySelector('.img'))s.remove()});
+ c.querySelectorAll('.cols .it').forEach(function(it){if(!it.querySelector('.img'))it.style.visibility='hidden'});
+ var w=document.createElement('div');w.style.cssText='position:fixed;left:-10000px;top:0;width:860px';w.appendChild(c);document.body.appendChild(w);
+ try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  return await html2canvas(c,{scale:1,backgroundColor:'#ffffff',width:860,windowWidth:860,useCORS:true,logging:false})}
+ finally{w.remove()}
+}
+function blob(cv,type,q){return new Promise(function(r){cv.toBlob(r,type,q)})}
+async function save(name,data){
+ var d=null;
+ try{d=(self.claude&&claude.use)?await claude.use('downloads'):null}catch(e){d=null}
+ if(d){
+  try{await d.save({filename:name,data:data});return true}
+  catch(err){msg(err&&err.code==='declined'?'저장이 취소됐어요.':'저장하지 못했어요 ('+(err&&err.code||'오류')+')');return false}
+ }
+ // claude.ai 밖(일반 브라우저, GitHub Pages 등)에서는 브라우저 기본 다운로드 사용
+ try{var u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);return true}
+ catch(err){msg('저장하지 못했어요. 일반 브라우저(크롬 등)에서 열어 다시 시도해 주세요.');return false}
+}
+function busy(on){$('#bPng').disabled=on;$('#bZip').disabled=on}
+$('#bPng').onclick=async function(){
+ busy(true);msg('이미지를 만드는 중이에요…');
+ try{var cv=await makeCanvas();
+  if(cv.height>16000){msg('세로가 너무 길어 PNG 한 장으로는 열리지 않을 수 있어요. ZIP(조각 이미지)으로 저장해 주세요.');return}
+  var b=await blob(cv,'image/png');if(await save('detail-page.png',b))msg('저장 완료 · '+cv.width+'×'+cv.height+'px')}
+ catch(e){msg('이미지 생성에 실패했어요. 사진 용량을 줄여서 다시 시도해 주세요.')}
+ finally{busy(false)}
+};
+$('#bZip').onclick=async function(){
+ busy(true);msg('조각 이미지를 만드는 중이에요…');
+ try{var cv=await makeCanvas(),H=1600,z=new JSZip(),n=0;
+  for(var y=0;y<cv.height;y+=H){var hh=Math.min(H,cv.height-y),p=document.createElement('canvas');p.width=860;p.height=hh;
+   p.getContext('2d').drawImage(cv,0,y,860,hh,0,0,860,hh);
+   z.file('detail-'+String(++n).padStart(2,'0')+'.jpg',await blob(p,'image/jpeg',.92))}
+  var zb=await z.generateAsync({type:'blob'});
+  if(await save('detail-slices.zip',zb))msg('저장 완료 · '+n+'장 (순서대로 업로드하세요)')}
+ catch(e){msg('이미지 생성에 실패했어요. 사진 용량을 줄여서 다시 시도해 주세요.')}
+ finally{busy(false)}
+};
+
+function start(d){
+ if(d&&d.S){['brand','prod','info','size','pack','notice'].forEach(function(k){if(d.S[k])Object.assign(S[k],d.S[k])});if(d.S.colorNames)S.colorNames=d.S.colorNames}
+ syncInputs();buildSlots();render();fit();
+}
+if(h&&h.ready)h.ready(start);else start(null);
+})();
+</script>
+</body>
+</html>
